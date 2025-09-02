@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>DEVStar – Ranking Galáctico</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- Tailwind (CDN) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tabulator -->
+  <link href="https://unpkg.com/tabulator-tables@5.6.2/dist/css/tabulator.min.css" rel="stylesheet">
+  <script src="https://unpkg.com/tabulator-tables@5.6.2/dist/js/tabulator.min.js"></script>
+  <style>
+    body { background:#0f172a; color:#cbd5e1; font-family: Inter, ui-sans-serif, system-ui; }
+    .glass { background:rgba(30,41,59,.5); backdrop-filter:blur(10px); border:1px solid rgba(51,65,85,.3); }
+    .badge { padding:.125rem .5rem; border-radius:.5rem; font-weight:600; }
+    .chip { padding:.125rem .5rem; border-radius:.5rem; font-weight:600; background:#1f2937; color:#e5e7eb; }
+    .chip-uol { background:#0b3b52; color:#c7e7ff; }
+    .chip-sn1 { background:#3d2357; color:#e9d5ff; }
+    .cup { background:#3730a3; color:#c7d2fe; }
+    .tabulator { background:transparent; border:none; }
+    .tabulator .tabulator-header { background:transparent; border:none; }
+    .tabulator .tabulator-col, .tabulator-row { border-color: rgba(148,163,184,.2); }
+    .tabulator-row:hover { background: rgba(99,102,241,.08); }
+    .controls > * { margin-right:.5rem; }
+  </style>
+</head>
+<body class="min-h-screen">
+  <header class="sticky top-0 z-10 glass">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+      <h1 class="text-2xl font-extrabold text-indigo-400">DEVStar ✨ Ranking</h1>
+      <div class="text-sm text-slate-400" id="meta">Cargando…</div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-8">
+    <section class="glass rounded-2xl p-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4">
+        <h2 class="text-xl font-bold text-white">Tabla de clasificación</h2>
+        <div class="controls flex items-center flex-wrap">
+          <input id="search" placeholder="Buscar equipo (SN2)…" class="px-3 py-2 rounded bg-slate-800 border border-slate-700 text-slate-200" />
+          <select id="filter-uol1" class="px-3 py-2 rounded bg-slate-800 border border-slate-700 text-slate-200">
+            <option value="">uol1: Todos</option>
+          </select>
+          <select id="filter-sn1" class="px-3 py-2 rounded bg-slate-800 border border-slate-700 text-slate-200">
+            <option value="">SN1: Todos</option>
+          </select>
+          <button id="reset" class="px-3 py-2 rounded bg-slate-700 text-slate-200 hover:bg-slate-600">Limpiar filtros</button>
+        </div>
+      </div>
+
+      <div id="ranking-table"></div>
+      <div class="mt-4 text-sm text-slate-400" id="foot"></div>
+    </section>
+  </main>
+
+  <script>
+    // URL de la propia Web App (evita problemas al embeber en Sites)
+    const BASE_URL = "<?!= ScriptApp.getService().getUrl() ?>";
+    const DATA_URL = BASE_URL + "?format=json";
+
+    // Utilidades
+    const fmtNum = (v) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? n.toLocaleString('es-ES') : '';
+    };
+
+    function badgeTop3(cell) {
+      const row = cell.getRow();
+      const table = row.getTable();
+      // posición actual en la tabla ordenada (paginación no afecta al índice global)
+      const index = table.getRows("active").indexOf(row) + 1;
+      if (index >= 1 && index <= 3) {
+        return `<span class="badge cup">🏆 Top ${index}</span>`;
+      }
+      return '';
+    }
+
+    function makeChip(value, cls) {
+      const v = (value ?? '').toString().trim();
+      if (!v) return '';
+      return `<span class="chip ${cls}">${v}</span>`;
+    }
+
+    async function fetchData() {
+      const r = await fetch(DATA_URL, { cache: 'no-store' });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return await r.json();
+    }
+
+    function uniqueSorted(arr, key) {
+      return [...new Set(arr.map(o => (o[key] ?? '').toString().trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+    }
+
+    (async () => {
+      const raw = await fetchData();
+
+      // Asegura tipos numéricos en columnas de puntos/racha
+      const data = raw.map(r => ({
+        ...r,
+        "racha": r["racha"] === '' || r["racha"] == null ? null : Number(r["racha"]),
+        "Puntos Julio 2025": r["Puntos Julio 2025"] === '' || r["Puntos Julio 2025"] == null ? null : Number(r["Puntos Julio 2025"]),
+        "Puntos Agosto 2025": r["Puntos Agosto 2025"] === '' || r["Puntos Agosto 2025"] == null ? null : Number(r["Puntos Agosto 2025"]),
+        "Puntos Totales": r["Puntos Totales"] === '' || r["Puntos Totales"] == null ? null : Number(r["Puntos Totales"]),
+      }));
+
+      // Construye filtros de uol1 y SN1
+      const uol1Vals = uniqueSorted(data, "uol1");
+      const sn1Vals  = uniqueSorted(data, "SN1");
+      const fu = document.getElementById('filter-uol1');
+      const fs = document.getElementById('filter-sn1');
+      uol1Vals.forEach(v => { const o=document.createElement('option'); o.value=v; o.textContent=v; fu.appendChild(o); });
+      sn1Vals.forEach(v => { const o=document.createElement('option'); o.value=v; o.textContent=v; fs.appendChild(o); });
+
+      // Tabulator
+      const table = new Tabulator("#ranking-table", {
+        data,
+        layout:"fitColumns",
+        height:"620px",
+        reactiveData:true,
+        // Orden inicial por Puntos Totales desc
+        initialSort:[{column:"Puntos Totales", dir:"desc"}],
+        columns:[
+          {title:"#", formatter:"rownum", hozAlign:"right", width:60, headerSort:false},
+          {title:"uol1", field:"uol1", minWidth:130, formatter:(cell)=>makeChip(cell.getValue(),'chip-uol'), headerFilter:false},
+          {title:"SN1", field:"SN1", minWidth:140, formatter:(cell)=>makeChip(cell.getValue(),'chip-sn1'), headerFilter:false},
+          {title:"Equipo (SN2)", field:"SN2", minWidth:220},
+          {title:"Racha", field:"racha", hozAlign:"right", width:110, formatter:(c)=>fmtNum(c.getValue())},
+          {title:"Puntos Julio 2025", field:"Puntos Julio 2025", hozAlign:"right", width:160, formatter:(c)=>fmtNum(c.getValue())},
+          {title:"Puntos Agosto 2025", field:"Puntos Agosto 2025", hozAlign:"right", width:170, formatter:(c)=>fmtNum(c.getValue())},
+          {title:"Puntos Totales", field:"Puntos Totales", hozAlign:"right", width:160, formatter:(c)=>`${fmtNum(c.getValue())} ${badgeTop3(c)}`},
+        ],
+        pagination:true,
+        paginationSize:20,
+        paginationSizeSelector:[10,20,50,100],
+      });
+
+      // Buscador por SN2
+      document.getElementById('search').addEventListener('input', (e)=>{
+        const q = e.target.value.trim().toLowerCase();
+        applyFilters();
+        if (q) table.addFilter([{ field:"SN2", type:"like", value:q }]);
+      });
+
+      // Filtros por uol1 / SN1
+      fu.addEventListener('change', applyFilters);
+      fs.addEventListener('change', applyFilters);
+      document.getElementById('reset').addEventListener('click', ()=>{
+        document.getElementById('search').value = '';
+        fu.value = '';
+        fs.value = '';
+        table.clearFilter();
+      });
+
+      function applyFilters(){
+        const filters = [];
+        const q = document.getElementById('search').value.trim().toLowerCase();
+        const u = fu.value;
+        const s = fs.value;
+        if (q) filters.push({ field:"SN2", type:"like", value:q });
+        if (u) filters.push({ field:"uol1", type:"=", value:u });
+        if (s) filters.push({ field:"SN1", type:"=", value:s });
+        if (filters.length) table.setFilter(filters);
+        else table.clearFilter();
+      }
+
+      // Meta info
+      const meta = document.getElementById('meta');
+      meta.textContent = `Filas: ${data.length} · Última carga: ${new Date().toLocaleString('es-ES')}`;
+
+      // Pie: sumatorios rápidos (si son numéricos)
+      const sumJul = data.reduce((a,r)=>a+(Number(r["Puntos Julio 2025"])||0),0);
+      const sumAgo = data.reduce((a,r)=>a+(Number(r["Puntos Agosto 2025"])||0),0);
+      const sumTot = data.reduce((a,r)=>a+(Number(r["Puntos Totales"])||0),0);
+      document.getElementById('foot').innerHTML =
+        `Suma Julio: <strong>${fmtNum(sumJul)}</strong> · Suma Agosto: <strong>${fmtNum(sumAgo)}</strong> · Suma Totales: <strong>${fmtNum(sumTot)}</strong>`;
+    })().catch(err=>{
+      console.error('Error cargando datos:', err);
+      document.getElementById('ranking-table').innerHTML =
+        `<div class="text-red-300">Error cargando datos (${err.message}). Revisa permisos/URL.</div>`;
+    });
+  </script>
+</body>
+</html>
