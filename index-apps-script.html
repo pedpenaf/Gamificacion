@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>DEVStar – Panel</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tabulator -->
+  <link href="https://unpkg.com/tabulator-tables@5.6.2/dist/css/tabulator.min.css" rel="stylesheet">
+  <script src="https://unpkg.com/tabulator-tables@5.6.2/dist/js/tabulator.min.js"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    body { background:#0f172a; color:#cbd5e1; font-family: Inter, ui-sans-serif, system-ui; }
+    .glass { background:rgba(30,41,59,.5); backdrop-filter:blur(10px); border:1px solid rgba(51,65,85,.3); }
+    .tab { padding:.5rem 1rem; border-radius:.5rem; color:#94a3b8; cursor:pointer; }
+    .tab.active { background:#1f2937; color:#e5e7eb; }
+    .badge { padding:.125rem .5rem; border-radius:.5rem; font-weight:600; background:#374151; color:#e5e7eb; }
+    .chip-uol { background:#0b3b52; color:#c7e7ff; }
+    .chip-sn1 { background:#3d2357; color:#e9d5ff; }
+    .cup { background:#3730a3; color:#c7d2fe; }
+    .tabulator { background:transparent; border:none; }
+    .tabulator .tabulator-header { background:transparent; border:none; }
+    .tabulator .tabulator-col, .tabulator-row { border-color: rgba(148,163,184,.2); }
+    .tabulator-row:hover { background: rgba(99,102,241,.08); }
+  </style>
+</head>
+<body class="min-h-screen">
+  <header class="sticky top-0 z-10 glass">
+    <div class="max-w-7xl mx-auto px-4 py-4">
+      <div class="flex items-center justify-between">
+        <h1 class="text-2xl font-extrabold text-indigo-400">DEVStar ✨</h1>
+        <div id="meta" class="text-sm text-slate-400">Cargando…</div>
+      </div>
+      <nav class="mt-4 flex gap-2">
+        <button class="tab active" data-target="tab-ranking">Ranking</button>
+        <button class="tab" data-target="tab-stats">Estadísticas</button>
+        <button class="tab" data-target="tab-events">Eventos</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+    <!-- Ranking -->
+    <section id="tab-ranking" class="glass rounded-xl p-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4">
+        <h2 class="text-xl font-bold text-white">Tabla de clasificación</h2>
+        <div class="flex items-center flex-wrap gap-2">
+          <input id="search" placeholder="Buscar equipo (SN2)…"
+                 class="px-3 py-2 rounded bg-slate-800 border border-slate-700 text-slate-200" />
+          <select id="filter-uol1" class="px-3 py-2 rounded bg-slate-800 border border-slate-700 text-slate-200">
+            <option value="">uol1: Todos</option>
+          </select>
+          <select id="filter-sn1" class="px-3 py-2 rounded bg-slate-800 border border-slate-700 text-slate-200">
+            <option value="">SN1: Todos</option>
+          </select>
+          <button id="reset" class="px-3 py-2 rounded bg-slate-700 text-slate-200 hover:bg-slate-600">Limpiar filtros</button>
+          <button id="export" class="px-3 py-2 rounded bg-indigo-600 text-white hover:bg-indigo-500">Exportar CSV</button>
+        </div>
+      </div>
+      <div id="ranking-table"></div>
+      <div class="mt-4 text-sm text-slate-400" id="foot"></div>
+    </section>
+
+    <!-- Estadísticas -->
+    <section id="tab-stats" class="glass rounded-xl p-6 hidden">
+      <h2 class="text-xl font-bold text-white mb-4">Estadísticas</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <div class="p-4 bg-slate-900/40 rounded-lg">
+          <div class="text-slate-400 text-sm">Equipos</div>
+          <div id="kpi-equipos" class="text-2xl font-bold text-white">—</div>
+        </div>
+        <div class="p-4 bg-slate-900/40 rounded-lg">
+          <div class="text-slate-400 text-sm">Suma Julio</div>
+          <div id="kpi-jul" class="text-2xl font-bold text-white">—</div>
+        </div>
+        <div class="p-4 bg-slate-900/40 rounded-lg">
+          <div class="text-slate-400 text-sm">Suma Agosto</div>
+          <div id="kpi-ago" class="text-2xl font-bold text-white">—</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="p-4 bg-slate-900/40 rounded-lg">
+          <h3 class="font-semibold text-white mb-2">Top 10 por Puntos Totales</h3>
+          <canvas id="chart-top10"></canvas>
+        </div>
+        <div class="p-4 bg-slate-900/40 rounded-lg">
+          <h3 class="font-semibold text-white mb-2">Puntos Totales por uol1</h3>
+          <canvas id="chart-uol1"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Eventos (placeholder para tus “Eventos Galácticos”) -->
+    <section id="tab-events" class="glass rounded-xl p-6 hidden">
+      <h2 class="text-xl font-bold text-white mb-2">Eventos</h2>
+      <p class="text-slate-400">Aquí puedes listar eventos semanales, reglas temporales o anuncios. (Placeholder)</p>
+    </section>
+  </main>
+
+  <script>
+    // URL propia de la Web App
+    const BASE_URL = "<?!= ScriptApp.getService().getUrl() ?>";
+    const DATA_URL = BASE_URL + "?format=json";
+    const STATS_URL = BASE_URL + "?format=stats";
+
+    const fmtNum = (v) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? n.toLocaleString('es-ES') : '—';
+    };
+
+    // Tabs
+    document.querySelectorAll('.tab').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.dataset.target;
+        document.querySelectorAll('main section').forEach(sec=>{
+          sec.classList.toggle('hidden', sec.id !== target);
+        });
+      });
+    });
+
+    // Ranking (tabla)
+    function divisionChip(v, cls) {
+      const val = (v ?? '').toString().trim();
+      if (!val) return '';
+      return `<span class="badge ${cls}">${val}</span>`;
+    }
+    function top3Badge(cell){
+      const row = cell.getRow();
+      const idx = row.getTable().getRows("active").indexOf(row) + 1;
+      return (idx>=1 && idx<=3) ? ` <span class="badge cup">🏆 Top ${idx}</span>` : '';
+    }
+
+    async function fetchJSON(url){
+      const r = await fetch(url, { cache: 'no-store' });
+      if(!r.ok) throw new Error(`HTTP ${r.status}`);
+      return await r.json();
+    }
+
+    (async ()=>{
+      // Carga base
+      const rows = await fetchJSON(DATA_URL);
+
+      // construir filtros uol1/SN1
+      const uSet = new Set(), sSet = new Set();
+      rows.forEach(r=>{ if(r.uol1) uSet.add(String(r.uol1)); if(r.SN1) sSet.add(String(r.SN1)); });
+
+      const fu = document.getElementById('filter-uol1');
+      const fs = document.getElementById('filter-sn1');
+      [...uSet].sort((a,b)=>a.localeCompare(b,'es')).forEach(v=>{ const o=document.createElement('option'); o.value=v; o.textContent=v; fu.appendChild(o); });
+      [...sSet].sort((a,b)=>a.localeCompare(b,'es')).forEach(v=>{ const o=document.createElement('option'); o.value=v; o.textContent=v; fs.appendChild(o); });
+
+      // Tabla
+      const table = new Tabulator("#ranking-table", {
+        data: rows,
+        layout:"fitColumns",
+        height:"620px",
+        reactiveData:true,
+        initialSort:[{column:"Puntos Totales", dir:"desc"}],
+        columns:[
+          {title:"#", formatter:"rownum", hozAlign:"right", width:60, headerSort:false},
+          {title:"uol1", field:"uol1", minWidth:130, formatter:(c)=>divisionChip(c.getValue(),'chip-uol'), headerSort:false},
+          {title:"SN1",  field:"SN1",  minWidth:140, formatter:(c)=>divisionChip(c.getValue(),'chip-sn1'), headerSort:false},
+          {title:"Equipo (SN2)", field:"SN2", minWidth:220},
+          {title:"Racha", field:"racha", hozAlign:"right", width:110, formatter:(c)=>fmtNum(c.getValue())},
+          {title:"Puntos Julio 2025",  field:"Puntos Julio 2025",  hozAlign:"right", width:170, formatter:(c)=>fmtNum(c.getValue())},
+          {title:"Puntos Agosto 2025", field:"Puntos Agosto 2025", hozAlign:"right", width:180, formatter:(c)=>fmtNum(c.getValue())},
+          {title:"Puntos Totales",     field:"Puntos Totales",    hozAlign:"right", width:160,
+            formatter:(c)=> fmtNum(c.getValue()) + top3Badge(c)},
+        ],
+        pagination:true,
+        paginationSize:20,
+        paginationSizeSelector:[10,20,50,100],
+      });
+
+      // Buscador y filtros
+      document.getElementById('search').addEventListener('input', applyFilters);
+      fu.addEventListener('change', applyFilters);
+      fs.addEventListener('change', applyFilters);
+      document.getElementById('reset').addEventListener('click', ()=>{
+        document.getElementById('search').value = '';
+        fu.value = '';
+        fs.value = '';
+        table.clearFilter();
+      });
+
+      function applyFilters(){
+        const filters = [];
+        const q = document.getElementById('search').value.trim().toLowerCase();
+        const u = fu.value;
+        const s = fs.value;
+        if (q) filters.push({ field:"SN2", type:"like", value:q });
+        if (u) filters.push({ field:"uol1", type:"=", value:u });
+        if (s) filters.push({ field:"SN1",  type:"=", value:s });
+        filters.length ? table.setFilter(filters) : table.clearFilter();
+      }
+
+      // Meta & sumas
+      const meta = document.getElementById('meta');
+      meta.textContent = `Filas: ${rows.length} · Última carga: ${new Date().toLocaleString('es-ES')}`;
+
+      const sumJul = rows.reduce((a,r)=>a+(Number(r["Puntos Julio 2025"])||0),0);
+      const sumAgo = rows.reduce((a,r)=>a+(Number(r["Puntos Agosto 2025"])||0),0);
+      const sumTot = rows.reduce((a,r)=>a+(Number(r["Puntos Totales"])||0),0);
+      document.getElementById('foot').innerHTML =
+        `Suma Julio: <strong>${fmtNum(sumJul)}</strong> · Suma Agosto: <strong>${fmtNum(sumAgo)}</strong> · Suma Totales: <strong>${fmtNum(sumTot)}</strong>`;
+
+      // Export CSV (visible)
+      document.getElementById('export').addEventListener('click', ()=>{
+        table.download("csv", `ranking_devstar_${Date.now()}.csv`);
+      });
+
+      // ===== Estadísticas =====
+      const stats = await fetchJSON(STATS_URL);
+      document.getElementById('kpi-equipos').textContent = fmtNum(stats.totalEquipos);
+      document.getElementById('kpi-jul').textContent     = fmtNum(stats.sumJul);
+      document.getElementById('kpi-ago').textContent     = fmtNum(stats.sumAgo);
+
+      // Chart: Top10
+      const ctxTop = document.getElementById('chart-top10').getContext('2d');
+      new Chart(ctxTop, {
+        type: 'bar',
+        data: {
+          labels: stats.top10.map(x => x.SN2),
+          datasets: [{ label: 'Puntos Totales', data: stats.top10.map(x => x.total) }]
+        },
+        options: {
+          responsive:true,
+          plugins:{ legend:{display:false}, tooltip:{}, },
+          scales:{ x:{ ticks:{ color:'#94a3b8' } }, y:{ ticks:{ color:'#94a3b8' }, beginAtZero:true } }
+        }
+      });
+
+      // Chart: Totales por uol1 (Top 12 para no saturar)
+      const topU = stats.porUol1.slice(0,12);
+      const ctxU = document.getElementById('chart-uol1').getContext('2d');
+      new Chart(ctxU, {
+        type: 'bar',
+        data: {
+          labels: topU.map(x => x.uol1),
+          datasets: [{ label: 'Puntos Totales', data: topU.map(x => x.total) }]
+        },
+        options: {
+          responsive:true,
+          plugins:{ legend:{display:false}, tooltip:{}, },
+          scales:{ x:{ ticks:{ color:'#94a3b8' } }, y:{ ticks:{ color:'#94a3b8' }, beginAtZero:true } }
+        }
+      });
+
+    })().catch(err=>{
+      console.error(err);
+      alert('Error cargando datos: ' + err.message);
+    });
+  </script>
+</body>
+</html>
