@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>DEVStar – Ranking Galáctico</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Tailwind (CDN) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tabulator -->
+  <link href="https://unpkg.com/tabulator-tables@5.6.2/dist/css/tabulator.min.css" rel="stylesheet">
+  <script src="https://unpkg.com/tabulator-tables@5.6.2/dist/js/tabulator.min.js"></script>
+  <style>
+    body { background-color:#0f172a; color:#cbd5e1; font-family:Inter, ui-sans-serif, system-ui; }
+    .glass { background:rgba(30,41,59,.5); backdrop-filter:blur(10px); border:1px solid rgba(51,65,85,.3); }
+    .badge { padding:.125rem .5rem; border-radius:.5rem; font-weight:600; }
+    .badge-d1 { background:#3730a3; color:#c7d2fe;}
+    .badge-d10 { background:#0f766e; color:#a7f3d0;}
+    .tabulator { background:transparent; border:none; }
+    .tabulator .tabulator-header { background:transparent; border:none; }
+    .tabulator .tabulator-col, .tabulator-row { border-color: rgba(148,163,184,.2); }
+    .tabulator-row:hover { background: rgba(99,102,241,.08); }
+  </style>
+</head>
+<body class="min-h-screen">
+  <header class="sticky top-0 z-10 glass">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+      <h1 class="text-2xl font-extrabold text-indigo-400">DEVStar ✨ Ranking</h1>
+      <div class="text-sm text-slate-400">Actualizado en tiempo real</div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-8">
+    <section class="glass rounded-2xl p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xl font-bold text-white">Tabla de clasificación</h2>
+        <input id="search" placeholder="Buscar equipo…" class="px-3 py-2 rounded bg-slate-800 border border-slate-700 text-slate-200" />
+      </div>
+      <div id="ranking-table"></div>
+      <div class="mt-4 text-sm text-slate-400" id="meta"></div>
+    </section>
+  </main>
+
+  <script>
+    const DATA_URL = `${location.origin}${location.pathname}?format=json`;
+
+    function divisionBadge(div) {
+      if (!div) return '';
+      if (String(div) === '1') return `<span class="badge badge-d1">División ${div}</span>`;
+      if (String(div) === '10') return `<span class="badge badge-d10">Pioneros (Div. 10)</span>`;
+      return `<span class="badge" style="background:#1f2937;color:#e5e7eb;">División ${div}</span>`;
+    }
+
+    function trendChip(t) {
+      // t podría ser '↑', '↓', '→' o numérico (+3 / -1)
+      const s = String(t || '').trim();
+      if (s.startsWith('+')) return `<span class="badge" style="background:#064e3b;color:#a7f3d0;">${s}</span>`;
+      if (s.startsWith('-')) return `<span class="badge" style="background:#7f1d1d;color:#fecaca;">${s}</span>`;
+      if (s === '↑') return `<span class="badge" style="background:#14532d;color:#bbf7d0;">↑</span>`;
+      if (s === '↓') return `<span class="badge" style="background:#581c87;color:#e9d5ff;">↓</span>`;
+      return `<span class="badge" style="background:#374151;color:#e5e7eb;">→</span>`;
+    }
+
+    async function fetchData() {
+      const r = await fetch(DATA_URL, { cache: 'no-store' });
+      if (!r.ok) throw new Error('No se pudo cargar el ranking');
+      return await r.json();
+    }
+
+    (async () => {
+      const data = await fetchData();
+      const table = new Tabulator("#ranking-table", {
+        data,
+        layout:"fitColumns",
+        height:"550px",
+        reactiveData:true,
+        initialSort:[{column:"points", dir:"desc"}],
+        columns:[
+          {title:"#", formatter:"rownum", hozAlign:"right", width:60},
+          {title:"Equipo", field:"team", minWidth:200, headerFilter:false},
+          {title:"División", field:"division", hozAlign:"center", width:140,
+            formatter:(cell)=>divisionBadge(cell.getValue()), headerSort:false},
+          {title:"Puntos", field:"points", hozAlign:"right", width:120},
+          {title:"Victorias", field:"wins", hozAlign:"right", width:120},
+          {title:"Tendencia", field:"trend", hozAlign:"center", width:120,
+            formatter:(cell)=>trendChip(cell.getValue()), headerSort:false},
+        ],
+        pagination:true,
+        paginationSize:15,
+        paginationSizeSelector:[15,25,50,100],
+      });
+
+      document.getElementById('search').addEventListener('input', (e)=>{
+        const q = e.target.value.trim().toLowerCase();
+        if (!q) { table.clearFilter(); return; }
+        table.setFilter([
+          {field:"team", type:"like", value:q}
+        ]);
+      });
+
+      const meta = document.getElementById('meta');
+      const ts = new Date().toLocaleString();
+      meta.innerHTML = `Filas: <strong>${data.length}</strong> · Última carga: <strong>${ts}</strong>`;
+    })().catch(err=>{
+      console.error(err);
+      document.getElementById('ranking-table').innerHTML =
+        `<div class="text-red-300">Error cargando datos.</div>`;
+    });
+  </script>
+</body>
+</html>
