@@ -1,0 +1,606 @@
+ <!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DEVStar Conquista Galáctica</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Cosmic Indigo -->
+    <!-- Application Structure Plan: A single-page, thematic scrollable application designed as a game's reference manual. The structure flows from a high-level introduction to specific rules and dynamic elements: 1. Hero, 2. The Game (Concept), 3. The Rules (Leagues, Scoring, Roles), 4. Galactic Events (Dynamic mechanics), 5. The Season (Timeline). This narrative structure is chosen to onboard players logically, making complex rules digestible. A sticky navigation provides quick access to each section. Gemini API features are integrated contextually to enhance engagement. -->
+    <!-- Visualization & Content Choices: 1. League Structure: Goal=Organize, Method=Interactive HTML/CSS Diagram, Interaction=Click to reveal details, Justification=Visually explains the hierarchy. 2. Scoring: Goal=Compare/Inform, Method=Chart.js Bar Chart, Interaction=Buttons to toggle data, Justification=Simplifies the dual-scoring concept. 3. Roles: Goal=Organize, Method=Interactive Cards with a Gemini-powered "Strategic Advisor" button, Interaction=Hover to reveal details, click to get AI advice, Justification=Engaging way to present roles and add value. 4. Gemini Features: Team Name Generator and Event Generator are added to relevant sections to boost interactivity and creativity. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #cbd5e1;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 450px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+        .glass-effect {
+            background: rgba(30, 41, 59, 0.5);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(51, 65, 85, 0.3);
+        }
+        .nav-link.active {
+            color: #818cf8;
+            border-bottom-color: #818cf8;
+        }
+        .role-card .role-card-details {
+            transform: translateY(100%);
+            transition: transform 0.4s ease-in-out;
+        }
+        .role-card:hover .role-card-details {
+            transform: translateY(0);
+        }
+        .bg-grid {
+            background-image: linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+            background-size: 2rem 2rem;
+        }
+        .loader {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #FFF;
+            border-bottom-color: transparent;
+            border-radius: 50%;
+            display: inline-block;
+            box-sizing: border-box;
+            animation: rotation 1s linear infinite;
+        }
+        @keyframes rotation {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="sticky top-0 z-50 glass-effect">
+        <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center">
+                    <span class="text-2xl font-extrabold text-indigo-400">DEVStar ✨</span>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <a href="#juego" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-slate-300 hover:text-indigo-400 border-b-2 border-transparent transition-colors duration-300">El Juego</a>
+                        <a href="#reglas" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-slate-300 hover:text-indigo-400 border-b-2 border-transparent transition-colors duration-300">Reglas</a>
+                        <a href="#eventos" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-slate-300 hover:text-indigo-400 border-b-2 border-transparent transition-colors duration-300">Eventos</a>
+                        <a href="#temporada" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-slate-300 hover:text-indigo-400 border-b-2 border-transparent transition-colors duration-300">La Temporada</a>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <section id="hero" class="py-24 sm:py-32 text-center bg-slate-900 bg-grid relative overflow-hidden">
+             <div class="absolute inset-0 bg-gradient-to-b from-transparent to-slate-900"></div>
+            <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+                <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white">
+                    DEVStar: Conquista Galáctica
+                </h1>
+                <p class="mt-6 max-w-2xl mx-auto text-lg text-slate-400">
+                    El campeonato donde tus builds te llevan a las estrellas. Transforma tu trabajo diario en una épica aventura de conquista, colaboración y excelencia técnica.
+                </p>
+                <div class="mt-8">
+                    <a href="#juego" class="px-8 py-3 bg-indigo-600 text-white font-semibold rounded-lg hover:bg-indigo-500 transition-transform hover:scale-105 duration-300">
+                        Comenzar la Misión
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <section id="juego" class="py-16 sm:py-20">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center">
+                    <h2 class="text-3xl font-bold tracking-tight text-white sm:text-4xl">¿Qué es DEVStar?</h2>
+                    <p class="mt-4 text-lg max-w-3xl mx-auto text-slate-400">DEVStar es una competición por temporadas donde 260 equipos de desarrollo, representados como **Naves Estelares**, compiten por la supremacía galáctica. El objetivo es simple: conquistar la galaxia demostrando excelencia en tus métricas de desarrollo de software.</p>
+                </div>
+                <div class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
+                    <div class="p-8 rounded-2xl glass-effect">
+                        <div class="text-4xl mb-4">🚀</div>
+                        <h3 class="text-xl font-bold text-white">Compite y Asciende</h3>
+                        <p class="mt-2 text-slate-400">Enfréntate a equipos de tu nivel en ligas competitivas. Gana y asciende a divisiones de mayor prestigio.</p>
+                    </div>
+                    <div class="p-8 rounded-2xl glass-effect">
+                        <div class="text-4xl mb-4">📊</div>
+                        <h3 class="text-xl font-bold text-white">Mejora tus Métricas</h3>
+                        <p class="mt-2 text-slate-400">Cada build correcto, cada PR rápido y cada pieza de código de calidad te acerca a la victoria.</p>
+                    </div>
+                    <div class="p-8 rounded-2xl glass-effect">
+                        <div class="text-4xl mb-4">🏆</div>
+                        <h3 class="text-xl font-bold text-white">Gana Reconocimiento</h3>
+                        <p class="mt-2 text-slate-400">Obtén insignias, trofeos y el reconocimiento de toda la flota por tus hazañas y tu maestría técnica.</p>
+                    </div>
+                </div>
+                <div class="mt-16 text-center p-8 rounded-2xl glass-effect">
+                    <h3 class="text-2xl font-bold text-white">Prepara tu Nave</h3>
+                    <p class="mt-2 text-slate-400 max-w-xl mx-auto">¿Necesitas un nombre épico para tu equipo? Deja que nuestra IA te dé ideas.</p>
+                    <div id="team-name-display" class="my-4 text-2xl font-bold text-indigo-300 h-8"></div>
+                    <button id="generate-name-btn" class="px-6 py-3 bg-indigo-600 text-white font-semibold rounded-lg hover:bg-indigo-500 transition-transform hover:scale-105 duration-300 flex items-center justify-center mx-auto">
+                        <span class="btn-text">✨ Generar Nombre de Equipo</span>
+                        <span class="loader hidden"></span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <section id="reglas" class="py-16 sm:py-20 bg-slate-900">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center">
+                    <h2 class="text-3xl font-bold tracking-tight text-white sm:text-4xl">Las Reglas del Universo</h2>
+                    <p class="mt-4 text-lg text-slate-400">Todo gran campeonato necesita reglas claras. Aquí encontrarás cómo se estructuran las ligas, cómo se ganan puntos y qué rol juegas en tu tripulación.</p>
+                </div>
+
+                <div class="mt-16">
+                    <h3 class="text-2xl font-bold text-center text-white mb-8">Las Ligas: Sistema de Constelaciones</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                        <div>
+                            <div class="space-y-4">
+                                <div class="constellation-item p-4 rounded-lg border border-slate-700 cursor-pointer hover:bg-slate-800 transition-colors duration-300" data-constellation="titanes">
+                                    <h4 class="font-bold text-lg text-indigo-300">🏆 Constelación de Titanes (División 1)</h4>
+                                </div>
+                                <div class="text-center py-2"><span class="text-slate-500">... 8 Ligas Intermedias ...</span></div>
+                                <div class="constellation-item p-4 rounded-lg border border-slate-700 cursor-pointer hover:bg-slate-800 transition-colors duration-300" data-constellation="pioneros">
+                                    <h4 class="font-bold text-lg text-sky-300">🧭 Constelación de Pioneros (División 10)</h4>
+                                </div>
+                            </div>
+                             <div class="mt-6 text-center p-4 bg-slate-800/50 rounded-lg">
+                                <h4 class="font-semibold text-white">Ascensos y Descensos</h4>
+                                <p class="text-slate-400 mt-2">Al final de cada temporada, los equipos con mejor rendimiento **ascienden** de liga, mientras que los de menor rendimiento **descienden**, asegurando una competencia siempre equilibrada.</p>
+                            </div>
+                        </div>
+                        <div id="constellation-details" class="p-6 rounded-lg glass-effect min-h-[250px]">
+                            <h4 id="details-title" class="text-2xl font-bold text-white">Selecciona una constelación</h4>
+                            <p id="details-desc" class="mt-4 text-slate-400">Haz clic en una de las divisiones para entender su propósito y el nivel de competencia que representa.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-16">
+                    <h3 class="text-2xl font-bold text-center text-white mb-8">El Sistema de Puntuación</h3>
+                    <div class="p-6 rounded-lg glass-effect">
+                        <h4 class="text-xl font-bold text-center text-white mb-4">Puntos de Maestría vs. Puntos de Progreso</h4>
+                         <p class="text-center text-slate-400 mb-6 max-w-2xl mx-auto">La puntuación total se calcula con un sistema dual: la **Maestría** recompensa la excelencia constante, mientras que el **Progreso** premia el esfuerzo y la mejora semanal.</p>
+                        <div class="chart-container">
+                            <canvas id="scoreChart"></canvas>
+                        </div>
+                        <div class="mt-6 flex justify-center space-x-4">
+                            <button id="week1-btn" class="px-4 py-2 bg-indigo-600 text-white font-semibold rounded-lg hover:bg-indigo-500 transition-colors duration-300">Semana 1: Buen Rendimiento</button>
+                            <button id="week2-btn" class="px-4 py-2 bg-slate-700 text-slate-300 font-semibold rounded-lg hover:bg-slate-600 transition-colors duration-300">Semana 2: ¡Mejora Notable!</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-16">
+                    <h3 class="text-2xl font-bold text-center text-white mb-8">Roles y Consejos Estratégicos de la IA</h3>
+                    <p class="text-center text-slate-400 mb-6 max-w-2xl mx-auto">Cada miembro tiene un rol. Pide consejo a nuestra IA para saber cómo destacar en el tuyo y llevar a tu equipo a la victoria.</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div class="role-card flex flex-col justify-between relative p-6 rounded-lg overflow-hidden border border-slate-700">
+                            <div>
+                                <div class="text-2xl mb-2">🧑‍🚀</div>
+                                <h4 class="font-bold text-lg text-white">Piloto Estelar</h4>
+                                <p class="text-sm text-slate-400">Maestro de la velocidad.</p>
+                            </div>
+                            <button class="advice-btn mt-4 w-full text-sm px-3 py-2 bg-indigo-700/50 text-indigo-200 font-semibold rounded-lg hover:bg-indigo-700 transition-colors duration-300 flex items-center justify-center" data-role="Piloto Estelar" data-desc="Recompensado por la rapidez en builds, deploys y aprobación de PRs.">
+                                <span class="btn-text">✨ Pedir Consejo IA</span><span class="loader hidden"></span>
+                            </button>
+                        </div>
+                        <div class="role-card flex flex-col justify-between relative p-6 rounded-lg overflow-hidden border border-slate-700">
+                            <div>
+                                <div class="text-2xl mb-2">🛠️</div>
+                                <h4 class="font-bold text-lg text-white">Ingeniero/a de Sistemas</h4>
+                                <p class="text-sm text-slate-400">Guardián de la calidad.</p>
+                            </div>
+                            <button class="advice-btn mt-4 w-full text-sm px-3 py-2 bg-indigo-700/50 text-indigo-200 font-semibold rounded-lg hover:bg-indigo-700 transition-colors duration-300 flex items-center justify-center" data-role="Ingeniero de Sistemas" data-desc="Gana puntos por la estabilidad del código, builds correctos y calidad SonarQube.">
+                                <span class="btn-text">✨ Pedir Consejo IA</span><span class="loader hidden"></span>
+                            </button>
+                        </div>
+                        <div class="role-card flex flex-col justify-between relative p-6 rounded-lg overflow-hidden border border-slate-700">
+                            <div>
+                                <div class="text-2xl mb-2">📡</div>
+                                <h4 class="font-bold text-lg text-white">Oficial de Comunicaciones</h4>
+                                <p class="text-sm text-slate-400">Experto en colaboración.</p>
+                            </div>
+                             <button class="advice-btn mt-4 w-full text-sm px-3 py-2 bg-indigo-700/50 text-indigo-200 font-semibold rounded-lg hover:bg-indigo-700 transition-colors duration-300 flex items-center justify-center" data-role="Oficial de Comunicaciones" data-desc="Premiado por revisiones de PRs rápidas y constructivas y buena documentación.">
+                                <span class="btn-text">✨ Pedir Consejo IA</span><span class="loader hidden"></span>
+                            </button>
+                        </div>
+                        <div class="role-card flex flex-col justify-between relative p-6 rounded-lg overflow-hidden border border-slate-700">
+                           <div>
+                                <div class="text-2xl mb-2">🗺️</div>
+                                <h4 class="font-bold text-lg text-white">Navegante</h4>
+                                <p class="text-sm text-slate-400">Arquitecto de la misión.</p>
+                            </div>
+                             <button class="advice-btn mt-4 w-full text-sm px-3 py-2 bg-indigo-700/50 text-indigo-200 font-semibold rounded-lg hover:bg-indigo-700 transition-colors duration-300 flex items-center justify-center" data-role="Navegante" data-desc="Reconocido por la buena planificación, historias bien definidas y pruebas de aceptación claras.">
+                                <span class="btn-text">✨ Pedir Consejo IA</span><span class="loader hidden"></span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="eventos" class="py-16 sm:py-20">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center">
+                    <h2 class="text-3xl font-bold tracking-tight text-white sm:text-4xl">Eventos Galácticos</h2>
+                    <p class="mt-4 text-lg max-w-3xl mx-auto text-slate-400">El universo es dinámico. Prepárate para eventos aleatorios y torneos especiales que pueden cambiar el rumbo de la competición. ¡Usa la IA para crear un nuevo desafío!</p>
+                </div>
+                <div class="mt-12 grid grid-cols-1 md:grid-cols-2 gap-8">
+                     <div class="p-8 rounded-2xl glass-effect">
+                        <h3 class="text-xl font-bold text-white">☄️ Eventos Cósmicos Aleatorios</h3>
+                        <p class="mt-2 text-slate-400">Cada semana pueden ocurrir eventos que alteran las reglas temporalmente. Por ejemplo, una "Lluvia de Asteroides" donde los builds rotos restan el doble de puntos, o el descubrimiento de un "Planeta de Recursos" que triplica los puntos por mejorar la calidad del código.</p>
+                    </div>
+                    <div class="p-8 rounded-2xl glass-effect text-center">
+                        <h3 class="text-xl font-bold text-white">✨ Generador de Eventos IA</h3>
+                        <p class="mt-2 text-slate-400">¿Te sientes creativo? Pide a la IA que diseñe un nuevo Evento Cósmico con nombre, descripción y efecto en las reglas.</p>
+                        <button id="generate-event-btn" class="mt-4 px-6 py-3 bg-indigo-600 text-white font-semibold rounded-lg hover:bg-indigo-500 transition-transform hover:scale-105 duration-300 flex items-center justify-center mx-auto">
+                            <span class="btn-text">Crear Nuevo Evento</span>
+                            <span class="loader hidden"></span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="temporada" class="py-16 sm:py-20 bg-slate-900">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center">
+                    <h2 class="text-3xl font-bold tracking-tight text-white sm:text-4xl">El Ciclo de una Temporada</h2>
+                    <p class="mt-4 text-lg text-slate-400">Cada temporada de DEVStar sigue un ciclo estructurado para asegurar una experiencia completa y satisfactoria.</p>
+                </div>
+                <div class="mt-12 flow-root">
+                    <div class="relative max-w-2xl mx-auto">
+                        <div class="absolute top-4 left-1/2 -ml-px w-0.5 h-full bg-slate-700"></div>
+                        <div class="relative flex items-center justify-between py-4">
+                            <div class="w-1/2 pr-8 text-right">
+                                <div class="p-4 rounded-lg bg-slate-800">
+                                    <h4 class="font-bold text-lg text-white">Fase 1: Pretemporada</h4>
+                                    <p class="text-slate-400">1 mes de calibración para establecer el rendimiento inicial y formar las ligas.</p>
+                                </div>
+                            </div>
+                            <div class="absolute left-1/2 -ml-4 w-8 h-8 rounded-full bg-indigo-500 border-4 border-slate-900 flex items-center justify-center font-bold text-white">1</div>
+                            <div class="w-1/2 pl-8"></div>
+                        </div>
+                         <div class="relative flex items-center justify-between py-4">
+                            <div class="w-1/2 pr-8"></div>
+                            <div class="absolute left-1/2 -ml-4 w-8 h-8 rounded-full bg-indigo-500 border-4 border-slate-900 flex items-center justify-center font-bold text-white">2</div>
+                            <div class="w-1/2 pl-8 text-left">
+                                <div class="p-4 rounded-lg bg-slate-800">
+                                    <h4 class="font-bold text-lg text-white">Fase 2: Competición</h4>
+                                    <p class="text-slate-400">3 meses de juego con ritmo semanal, eventos y actualizaciones constantes.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="relative flex items-center justify-between py-4">
+                            <div class="w-1/2 pr-8 text-right">
+                                <div class="p-4 rounded-lg bg-slate-800">
+                                    <h4 class="font-bold text-lg text-white">Fase 3: Post-Temporada</h4>
+                                    <p class="text-slate-400">2 semanas para la ceremonia de premios, la retrospectiva y los ajustes.</p>
+                                </div>
+                            </div>
+                            <div class="absolute left-1/2 -ml-4 w-8 h-8 rounded-full bg-indigo-500 border-4 border-slate-900 flex items-center justify-center font-bold text-white">3</div>
+                            <div class="w-1/2 pl-8"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-slate-900 border-t border-slate-800">
+        <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 text-center text-slate-500">
+            <p>&copy; 2025 Flota Estelar de Desarrollo. ¡Que la mejora continua os acompañe!</p>
+        </div>
+    </footer>
+
+    <div id="ai-modal" class="fixed inset-0 bg-black bg-opacity-70 z-50 hidden items-center justify-center p-4">
+        <div class="glass-effect rounded-lg p-8 max-w-2xl w-full relative">
+            <button id="close-modal-btn" class="absolute top-4 right-4 text-slate-400 hover:text-white">&times;</button>
+            <h3 id="modal-title" class="text-2xl font-bold text-white mb-4">Respuesta de la IA</h3>
+            <div id="modal-content" class="text-slate-300 prose prose-invert max-w-none"></div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            
+            const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=`;
+            
+            async function callGeminiAPI(prompt, retries = 3, delay = 1000) {
+                const payload = {
+                    contents: [{ parts: [{ text: prompt }] }],
+                };
+                try {
+                    const response = await fetch(API_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!response.ok) {
+                        if (response.status === 429 && retries > 0) {
+                            await new Promise(res => setTimeout(res, delay));
+                            return callGeminiAPI(prompt, retries - 1, delay * 2);
+                        }
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    const result = await response.json();
+                    return result.candidates[0].content.parts[0].text.trim();
+                } catch (error) {
+                    console.error("Error calling Gemini API:", error);
+                    return "No se pudo contactar con el centro de mando. Inténtalo de nuevo.";
+                }
+            }
+
+            const modal = document.getElementById('ai-modal');
+            const modalTitle = document.getElementById('modal-title');
+            const modalContent = document.getElementById('modal-content');
+            const closeModalBtn = document.getElementById('close-modal-btn');
+
+            function showModal(title, content) {
+                modalTitle.textContent = title;
+                modalContent.innerHTML = content;
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+
+            closeModalBtn.addEventListener('click', () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            });
+            
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }
+            });
+
+            function setLoading(button, isLoading) {
+                const btnText = button.querySelector('.btn-text');
+                const loader = button.querySelector('.loader');
+                if (isLoading) {
+                    btnText.classList.add('hidden');
+                    loader.classList.remove('hidden');
+                    button.disabled = true;
+                } else {
+                    btnText.classList.remove('hidden');
+                    loader.classList.add('hidden');
+                    button.disabled = false;
+                }
+            }
+            
+            const generateNameBtn = document.getElementById('generate-name-btn');
+            const teamNameDisplay = document.getElementById('team-name-display');
+            generateNameBtn.addEventListener('click', async () => {
+                setLoading(generateNameBtn, true);
+                teamNameDisplay.textContent = 'Generando...';
+                const prompt = "Eres un experto en crear nombres épicos y divertidos para equipos en una competición de gamificación espacial. Genera un único nombre de equipo creativo en español. Ejemplos: 'Cometas de Cobol', 'Supernova Sintáctica', 'Agujero Negro del Backend'. Proporciona solo el nombre, sin comillas ni texto adicional.";
+                const name = await callGeminiAPI(prompt);
+                teamNameDisplay.textContent = name;
+                setLoading(generateNameBtn, false);
+            });
+
+            const adviceBtns = document.querySelectorAll('.advice-btn');
+            adviceBtns.forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    setLoading(btn, true);
+                    const role = btn.dataset.role;
+                    const desc = btn.dataset.desc;
+                    const prompt = `Eres un coach estratégico para una competición de gamificación espacial llamada DEVStar. Un jugador con el rol de '${role}' necesita consejo. Sus objetivos son: '${desc}'. Proporciona un consejo estratégico corto, creativo y accionable en español para que este jugador destaque y gane más puntos. Enmarca el consejo en una temática espacial/sci-fi. La respuesta debe ser un único párrafo conciso.`;
+                    const advice = await callGeminiAPI(prompt);
+                    showModal(`Consejo Estratégico para ${role}`, `<p>${advice}</p>`);
+                    setLoading(btn, false);
+                });
+            });
+
+            const generateEventBtn = document.getElementById('generate-event-btn');
+            generateEventBtn.addEventListener('click', async () => {
+                setLoading(generateEventBtn, true);
+                const prompt = `Eres un Game Master para una competición de gamificación espacial. Inventa un nuevo y creativo "Evento Cósmico" aleatorio. El evento debe tener un nombre con temática espacial, una descripción de una frase, y un "Efecto en las Reglas" que modifique temporalmente la puntuación. Formatea la respuesta estrictamente así:\n**Nombre:** [Nombre del Evento]\n**Descripción:** [Descripción]\n**Efecto en las Reglas:** [Efecto]`;
+                const eventText = await callGeminiAPI(prompt);
+                const formattedEvent = eventText
+                    .replace(/\*\*(.*?)\*\*/g, '<strong class="text-indigo-300">$1</strong>')
+                    .replace(/\n/g, '<br>');
+                showModal('Nuevo Evento Cósmico Generado', formattedEvent);
+                setLoading(generateEventBtn, false);
+            });
+
+            const constellationData = {
+                titanes: {
+                    title: '🏆 Constelación de Titanes (División 1)',
+                    desc: 'La élite de la galaxia. Aquí compiten los equipos con el rendimiento más alto y sostenido. Su objetivo es establecer nuevos récords y actuar como mentores para el resto de la flota.'
+                },
+                media: {
+                    title: '✨ Ligas Intermedias (Divisiones 2-9)',
+                    desc: 'El corazón de la competición. Equipos sólidos que luchan ferozmente cada semana por ascender a las divisiones superiores o por mantener su posición. La consistencia es la clave.'
+                },
+                pioneros: {
+                    title: '🧭 Constelación de Pioneros (División 10)',
+                    desc: 'El semillero de la galaxia. Equipos nuevos o con grandes oportunidades de mejora. Aquí se celebra el aprendizaje y el progreso por encima de todo. El gran objetivo es ascender y consolidar las buenas prácticas.'
+                }
+            };
+
+            const constellationItems = document.querySelectorAll('.constellation-item');
+            const detailsTitle = document.getElementById('details-title');
+            const detailsDesc = document.getElementById('details-desc');
+
+            const updateDetails = (key) => {
+                const data = constellationData[key];
+                if (data) {
+                    detailsTitle.textContent = data.title;
+                    detailsDesc.textContent = data.desc;
+                }
+            };
+
+            const setActiveConstellation = (selectedItem) => {
+                constellationItems.forEach(item => {
+                    item.classList.remove('bg-slate-800', 'border-indigo-500');
+                    item.classList.add('border-slate-700');
+                });
+                selectedItem.classList.add('bg-slate-800', 'border-indigo-500');
+                selectedItem.classList.remove('border-slate-700');
+            };
+
+            constellationItems.forEach(item => {
+                item.addEventListener('click', () => {
+                    const key = item.dataset.constellation;
+                    updateDetails(key);
+                    setActiveConstellation(item);
+                });
+            });
+
+            const chartData = {
+                maestria: {
+                    labels: [['Puntos de', 'Maestría']],
+                    datasets: [{
+                        label: 'Puntuación',
+                        data: [80],
+                        backgroundColor: ['#818cf8'],
+                        borderColor: ['#6366f1'],
+                        borderWidth: 1,
+                        barPercentage: 0.5
+                    }]
+                },
+                progreso: {
+                    labels: [['Puntos de', 'Maestría'], ['Puntos de', 'Progreso'], 'Puntuación Total'],
+                    datasets: [{
+                        label: 'Puntuación',
+                        data: [80, 15, 95],
+                        backgroundColor: ['#818cf8', '#38bdf8', '#4f46e5'],
+                        borderColor: ['#6366f1', '#0ea5e9', '#4338ca'],
+                        borderWidth: 1
+                    }]
+                }
+            };
+            
+            const chartExplanation = document.getElementById('chart-explanation');
+
+            const ctx = document.getElementById('scoreChart').getContext('2d');
+            const scoreChart = new Chart(ctx, {
+                type: 'bar',
+                data: chartData.maestria,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                title: function(tooltipItems) {
+                                    const item = tooltipItems[0];
+                                    let label = item.chart.data.labels[item.dataIndex];
+                                    if (Array.isArray(label)) {
+                                      return label.join(' ');
+                                    } else {
+                                      return label;
+                                    }
+                                },
+                                label: (context) => ` ${context.dataset.label}: ${context.raw} puntos`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            grid: { color: 'rgba(203, 213, 225, 0.1)' },
+                            ticks: { color: '#94a3b8' }
+                        },
+                        x: {
+                             grid: { display: false },
+                            ticks: { color: '#94a3b8' }
+                        }
+                    }
+                }
+            });
+
+            const maestriaBtn = document.getElementById('week1-btn');
+            const progresoBtn = document.getElementById('week2-btn');
+
+            maestriaBtn.addEventListener('click', () => {
+                scoreChart.data = chartData.maestria;
+                scoreChart.options.scales.y.max = 100;
+                scoreChart.update();
+                maestriaBtn.classList.add('bg-indigo-600');
+                maestriaBtn.classList.remove('bg-slate-700', 'text-slate-300');
+                progresoBtn.classList.add('bg-slate-700', 'text-slate-300');
+                progresoBtn.classList.remove('bg-indigo-600');
+                chartExplanation.textContent = "Un equipo con 80 puntos de Maestría. Haz clic en el segundo botón para ver cómo una mejora semanal añade 15 puntos de Progreso, elevando su puntuación total a 95.";
+            });
+
+            progresoBtn.addEventListener('click', () => {
+                scoreChart.data = chartData.progreso;
+                scoreChart.options.scales.y.max = 100;
+                scoreChart.update();
+                progresoBtn.classList.add('bg-indigo-600');
+                progresoBtn.classList.remove('bg-slate-700', 'text-slate-300');
+                maestriaBtn.classList.add('bg-slate-700', 'text-slate-300');
+                maestriaBtn.classList.remove('bg-indigo-600');
+                chartExplanation.textContent = "¡Con 15 puntos de Progreso, el equipo alcanza una puntuación total de 95! El esfuerzo de mejora tiene una gran recompensa.";
+            });
+
+            const tabs = document.querySelectorAll('.tab-btn');
+            const tabPanes = document.querySelectorAll('.tab-pane');
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+
+                    const target = tab.dataset.tab;
+                    tabPanes.forEach(pane => {
+                        if (pane.id === target) {
+                            pane.classList.remove('hidden');
+                            pane.classList.add('active');
+                        } else {
+                            pane.classList.add('hidden');
+                            pane.classList.remove('active');
+                        }
+                    });
+                });
+            });
+
+            const navLinks = document.querySelectorAll('.nav-link');
+            const sections = document.querySelectorAll('section[id]');
+
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        navLinks.forEach(link => {
+                            link.classList.remove('active');
+                            if (link.getAttribute('href').substring(1) === entry.target.id) {
+                                link.classList.add('active');
+                            }
+                        });
+                    }
+                });
+            }, { rootMargin: '-50% 0px -50% 0px' });
+
+            sections.forEach(section => {
+                observer.observe(section);
+            });
+        });
+    </script>
+</body>
+</html>
+Este es el HTML. Hazme un resumen
